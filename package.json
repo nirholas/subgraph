@@ -25,5 +25,22 @@
     "@graphprotocol/graph-ts": "0.38.2",
     "matchstick-as": "0.6.0",
     "mustache": "^4.2.0"
+  },
+  "overrides": {
+    "axios@<0.33.0": "0.36.0",
+    "brace-expansion@>=2.0.0 <2.1.7": "2.1.8",
+    "cross-spawn@<7.1.1": "7.1.2",
+    "decompress": "npm:@xhmikosr/decompress@11.1.4",
+    "ejs@<3.1.10": "3.1.10",
+    "fs-jetpack@<5.0.0": "5.1.0",
+    "glob@<14.0.6": "14.0.6",
+    "immutable@<5.1.8": "5.2.1",
+    "jayson@<5.1.0": "5.1.0",
+    "js-yaml@>=4.0.0 <4.3.2": "4.3.3",
+    "minimatch@<11.0.8": "11.0.12",
+    "semver@>=7.0.0 <7.5.2": "7.8.6",
+    "undici@>=7.0.0 <7.30.1": "7.30.5",
+    "yaml@>=2.0.0 <2.8.3": "2.9.1",
+    "zod@<4.6.6": "4.6.7"
   }
 }
