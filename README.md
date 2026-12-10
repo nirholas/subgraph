@@ -1,6 +1,6 @@
 # Agent0 SDK Subgraph
 
-A multi-chain subgraph for indexing [ERC-8004](https://eips.ethereum.org/EIP-8004) Trustless Agents protocol data, providing GraphQL APIs for agent discovery, reputation tracking, and validation across 8 networks.
+ A multi-chain subgraph for indexing [ERC-8004](https://eips.ethereum.org/EIP-8004) Trustless Agents protocol data, providing GraphQL APIs for agent discovery, reputation tracking, and validation across multiple networks.
 
 **Bug reports & feedback:** Telegram: [Agent0 channel](https://t.me/agent0kitchen) | Email: team@ag0.xyz
 
@@ -9,8 +9,14 @@ A multi-chain subgraph for indexing [ERC-8004](https://eips.ethereum.org/EIP-800
 | Network | Chain ID | Status | Endpoint |
 |---------|----------|--------|----------|
 | **Ethereum Mainnet** | 1 | ✅ Deployed | [Endpoint](https://gateway.thegraph.com/api/subgraphs/id/FV6RR6y13rsnCxBAicKuQEwDp8ioEGiNaWaZUmvr1F8k) |
+| **Base Mainnet** | 8453 | ✅ Deployed | [Endpoint](https://gateway.thegraph.com/api/subgraphs/id/43s9hQRurMGjuYnC1r2ZwS6xSQktbFyXMPMqGKUFJojb) |
+| **BSC Mainnet** | 56 | ✅ Deployed | [Endpoint](https://gateway.thegraph.com/api/subgraphs/id/D6aWqowLkWqBgcqmpNKXuNikPkob24ADXCciiP8Hvn1K) |
+| **Polygon Mainnet** | 137 | ✅ Deployed | [Endpoint](https://gateway.thegraph.com/api/subgraphs/id/9q16PZv1JudvtnCAf44cBoxg82yK9SSsFvrjCY9xnneF) |
+| **Monad** | 143 | ✅ Deployed | [Endpoint](https://gateway.thegraph.com/api/subgraphs/id/4tvLxkczjhSaMiqRrCV1EyheYHyJ7Ad8jub1UUyukBjg) |
 | **Ethereum Sepolia** | 11155111 | ✅ Deployed | [Endpoint](https://gateway.thegraph.com/api/subgraphs/id/6wQRC7geo9XYAhckfmfo8kbMRLeWU8KQd3XsJqFKmZLT) |
-| **Base Sepolia** | 84532 | ⛔️ Contracts not deployed | - |
+| **Base Sepolia** | 84532 | ✅ Deployed | [Endpoint](https://gateway.thegraph.com/api/subgraphs/id/4yYAvQLFjBhBtdRCY7eUWo181VNoTSLLFd5M7FXQAi6u) |
+| **BSC Chapel** | 97 | ✅ Deployed | [Endpoint](https://gateway.thegraph.com/api/subgraphs/id/BTjind17gmRZ6YhT9peaCM13SvWuqztsmqyfjpntbg3Z) |
+| **Monad Testnet** | 10143 | ✅ Deployed | [Endpoint](https://gateway.thegraph.com/api/subgraphs/id/8iiMH9sj471jbp7AwUuuyBXvPJqCEsobuHBeUEKQSxhU) |
 | **Polygon Amoy** | 80002 | ⛔️ Contracts not deployed | - |
 | **Linea Sepolia** | 59141 | ⛔️ Contracts not deployed | - |
 | **Hedera Testnet** | 296 | ⛔️ Contracts not deployed | - |
@@ -23,8 +29,8 @@ Note: The Graph Gateway endpoints require authentication (API key / authorizatio
 
 ### Prerequisites
 
-- Node.js 16+
-- The Graph CLI: `npm install -g @graphprotocol/graph-cli`
+- Node.js 20.18.1+ (required by the pinned `@graphprotocol/graph-cli`)
+- The Graph CLI is installed as a project dependency (you can run it via `npx graph ...` or `npm run ...`)
 
 ### Installation
 
@@ -44,7 +50,7 @@ npm run build:all
 
 ## 🛠️ Multi-Chain Development
 
-This subgraph uses a **template-based multi-chain architecture** inspired by Messari's subgraph infrastructure, enabling a single codebase to deploy across 8 networks with minimal duplication.
+This subgraph uses a **template-based multi-chain architecture** inspired by Messari's subgraph infrastructure, enabling a single codebase to deploy across 9 networks with minimal duplication.
 
 ### Architecture Overview
 
@@ -54,14 +60,14 @@ This subgraph uses a **template-based multi-chain architecture** inspired by Mes
 │   ├── networks/                 # Network-specific configurations
 │   │   ├── eth-sepolia.json      # Contract addresses, start blocks
 │   │   ├── base-sepolia.json
-│   │   └── ... (8 networks)
+│   │   └── ... (9 networks)
 │   └── subgraph.template.yaml    # Mustache template for manifests
 ├── deployments/
 │   ├── deployment.json           # Master deployment tracking
 │   └── generated/                # Generated subgraph.yaml files
 │       ├── erc-8004-eth-sepolia/
 │       ├── erc-8004-base-sepolia/
-│       └── ... (8 deployments)
+│       └── ... (9 deployments)
 ├── src/                          # Shared handler code (95%+ reuse)
 └── scripts/                      # Build automation
 ```
@@ -314,53 +320,45 @@ type FeedbackFile @entity(immutable: true) {
 }
 ```
 
-### Analytics & Aggregation Entities
+### Analytics (Timeseries + Aggregations)
 
-#### AgentStats
-```graphql
-type AgentStats @entity(immutable: false) {
-  id: ID!                    # "chainId:agentId"
-  agent: Agent!
-  totalFeedback: BigInt!
-  averageScore: BigDecimal!
-  scoreDistribution: [Int!]! # [0-20, 21-40, 41-60, 61-80, 81-100]
-  totalValidations: BigInt!
-  completedValidations: BigInt!
-  averageValidationScore: BigDecimal!
-  lastActivity: BigInt!
-  updatedAt: BigInt!
-}
-```
+This subgraph uses **Timeseries + `@aggregation`** for scalable protocol- and agent-level analytics (daily/hourly rollups). This replaces the old `GlobalStats`/`AgentStats` pattern.
 
-#### Protocol
+#### Protocol (chain-scoped root)
 ```graphql
 type Protocol @entity(immutable: false) {
   id: ID!                    # "chainId"
   chainId: BigInt!
-  name: String!              # Chain name (e.g., "Ethereum", "Base")
+  name: String!
   identityRegistry: Bytes!
   reputationRegistry: Bytes!
   validationRegistry: Bytes!
-  totalAgents: BigInt!
-  totalFeedback: BigInt!
-  totalValidations: BigInt!
-  agents: [Agent!]!
-  tags: [String!]!
+  createdAt: BigInt!
   updatedAt: BigInt!
 }
 ```
 
-#### GlobalStats
+#### Example aggregations (queryable with `interval: "hour" | "day"`)
 ```graphql
-type GlobalStats @entity(immutable: false) {
-  id: ID!                    # "global"
-  totalAgents: BigInt!
-  totalFeedback: BigInt!
-  totalValidations: BigInt!
-  totalProtocols: BigInt!
-  agents: [Agent!]!
-  tags: [String!]!
-  updatedAt: BigInt!
+type ProtocolFeedbackStats @aggregation(intervals: ["hour", "day"], source: "FeedbackPoint") {
+  id: Int8!
+  timestamp: Timestamp!
+  protocol: Protocol!
+  feedbackCreated: Int8!
+  feedbackRevoked: Int8!
+  valueSum: BigDecimal!
+  valueDeltaSum: BigDecimal!
+}
+
+type AgentFeedbackStats @aggregation(intervals: ["hour", "day"], source: "FeedbackPoint") {
+  id: Int8!
+  timestamp: Timestamp!
+  protocol: Protocol!
+  agent: Agent!
+  feedbackCreated: Int8!
+  feedbackRevoked: Int8!
+  valueSum: BigDecimal!
+  valueDeltaSum: BigDecimal!
 }
 ```
 
@@ -500,17 +498,21 @@ query FindAgentsByTrustModel($trustModel: String!) {
 }
 ```
 
-### Get Global Statistics
+### Get Chain Statistics (Aggregations)
 
 ```graphql
-query GetProtocolStats {
-  globalStats(id: "global") {
-    totalAgents
-    totalFeedback
-    totalValidations
-    totalProtocols
-    tags
-    updatedAt
+query GetSepoliaFeedbackStatsDaily {
+  protocolFeedbackStats(
+    interval: "day"
+    current: include
+    where: { protocol: "11155111" }
+    first: 14
+  ) {
+    timestamp
+    feedbackCreated
+    feedbackRevoked
+    valueSum
+    valueDeltaSum
   }
 }
 ```

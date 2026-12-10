@@ -1,0 +1,18 @@
+{
+  "network": "monad-testnet",
+  "chainId": "10143",
+  "displayName": "Monad Testnet",
+  "identityRegistry": {
+    "address": "0x8004A818BFB912233c491871b3d84c89A494BD9e",
+    "startBlock": 10392352
+  },
+  "reputationRegistry": {
+    "address": "0x8004B663056A597Dffe9eCcC1965A193B7388713",
+    "startBlock": 10392356
+  },
+  "validationRegistry": {},
+  "graphNode": {
+    "network": "monad-testnet"
+  }
+}
+

@@ -2,8 +2,14 @@
   "network": "base-sepolia",
   "chainId": "84532",
   "displayName": "Base Sepolia",
-  "identityRegistry": {},
-  "reputationRegistry": {},
+  "identityRegistry": {
+    "address": "0x8004A818BFB912233c491871b3d84c89A494BD9e",
+    "startBlock": 37174254
+  },
+  "reputationRegistry": {
+    "address": "0x8004B663056A597Dffe9eCcC1965A193B7388713",
+    "startBlock": 37174260
+  },
   "validationRegistry": {},
   "graphNode": {
     "network": "base-sepolia"
